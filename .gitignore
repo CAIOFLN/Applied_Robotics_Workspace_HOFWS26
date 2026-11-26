@@ -1,0 +1,20 @@
+# Per-robot configuration (commit .env.example instead)
+.env
+
+# Persistent container home: workspace sources cloned by clone_repos.sh,
+# colcon build/install/log, rosdep and pip caches, shell history, ROS logs.
+container_home/
+
+# colcon outputs, wherever they end up
+build/
+install/
+log/
+
+# Caches and history
+__pycache__/
+*.pyc
+.cache/
+.bash_history
+.python_history
+.ros/
+*.swp
