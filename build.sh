@@ -8,11 +8,19 @@ set -euo pipefail
 # shellcheck source=docker/common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/docker/common.sh"
 
+# Host groups whose GIDs reach the container (run.sh, NVIDIA runtime), as name:gid.
+HOST_GROUPS=""
+for group in video i2c dialout plugdev render debug gpio; do
+    gid=$(getent group "$group" | cut -d: -f3)
+    if [ -n "$gid" ]; then HOST_GROUPS+="$group:$gid "; fi
+done
+
 echo "Building image '$IMAGE_NAME' for user $CONTAINER_USER ($(id -u):$(id -g))..."
 docker build \
     --build-arg USERNAME="$CONTAINER_USER" \
     --build-arg USER_UID="$(id -u)" \
     --build-arg USER_GID="$(id -g)" \
+    --build-arg HOST_GROUPS="$HOST_GROUPS" \
     --tag "$IMAGE_NAME" \
     "$@" \
     "$REPO_ROOT"

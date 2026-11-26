@@ -102,10 +102,22 @@ RUN pip3 install --no-cache-dir --break-system-packages \
 # rosdep: the base image already ran `rosdep init`; make sure the sources list exists.
 RUN [ -f /etc/ros/rosdep/sources.list.d/20-default.list ] || rosdep init
 
+# --- Host device groups ------------------------------------------------------
+# "name:gid" pairs from the host (set by build.sh), so groups added at runtime
+# have names in the container. A GID already used in the image is left as is.
+ARG HOST_GROUPS=""
+RUN set -eu; \
+    for pair in ${HOST_GROUPS}; do \
+        name="${pair%%:*}"; gid="${pair##*:}"; \
+        if getent group "$gid" >/dev/null; then continue; fi; \
+        if getent group "$name" >/dev/null; then groupmod -g "$gid" "$name"; \
+        else groupadd -g "$gid" "$name"; fi; \
+    done
+
 # --- Non-root user matching the host UID/GID ---------------------------------
 # Ubuntu 24.04 ships a user "ubuntu" with UID/GID 1000; remove whatever already
 # owns the requested IDs, then create the user. Device groups (video, i2c,
-# dialout, plugdev) are added at runtime by numeric host GID in run.sh.
+# dialout, plugdev, render) are added at runtime by numeric host GID in run.sh.
 RUN set -eux; \
     if existing=$(getent passwd "${USER_UID}" | cut -d: -f1); then userdel -r "$existing" || true; fi; \
     if existing=$(getent group "${USER_GID}" | cut -d: -f1); then groupdel "$existing" || true; fi; \
